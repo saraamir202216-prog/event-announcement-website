@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>University Events</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<nav class="navbar navbar-dark bg-dark">
+    <div class="container">
+        <span class="navbar-brand">🎓 University Events</span>
+    </div>
+</nav>
+
+<div class="container mt-4">
+    <h2 class="mb-4">All Events</h2>
+
+    <div id="events" class="row"></div>
+</div>
+
+<script>
+
+// ✅ LOAD EVENTS (ONLY ONCE)
+async function loadEvents() {
+    const res = await fetch("http://localhost:5000/api/events");
+    const data = await res.json();
+
+    const container = document.getElementById("events");
+    container.innerHTML = "";
+
+    data.forEach(e => {
+        container.innerHTML += `
+        <div class="col-md-4 mb-3">
+            <div class="card shadow">
+                <div class="card-body">
+
+                    <h5>${e.title}</h5>
+                    <p><b>Category:</b> ${e.category || ""}</p>
+                    <p><b>Location:</b> ${e.location || ""}</p>
+                    <p><b>Date:</b> ${e.date ? new Date(e.date).toDateString() : ""}</p>
+                    <p>${e.description}</p>
+
+                    <button class="btn btn-sm btn-danger"
+                        onclick="deleteEvent('${e._id}')">
+                        Delete
+                    </button>
+
+                    <button class="btn btn-sm btn-primary"
+                        onclick="editEvent('${e._id}', '${e.title}', '${e.category}', '${e.location}', '${e.date}', '${e.description}')">
+                        Edit
+                    </button>
+
+                </div>
+            </div>
+        </div>
+        `;
+    });
+}
+
+// 🗑 DELETE EVENT
+async function deleteEvent(id) {
+    try {
+        const res = await fetch(`http://localhost:5000/api/events/${id}`, {
+            method: "DELETE"
+        });
+
+        const data = await res.json();
+        alert(data.message || "Deleted");
+
+        loadEvents(); // refresh UI
+
+    } catch (err) {
+        console.log(err);
+        alert("Delete failed");
+    }
+}
+
+// ✏ EDIT EVENT
+async function editEvent(id, title, category, location, date, description) {
+
+    const newTitle = prompt("Edit Title", title);
+    const newCategory = prompt("Edit Category", category);
+    const newLocation = prompt("Edit Location", location);
+    const newDate = prompt("Edit Date", date);
+    const newDescription = prompt("Edit Description", description);
+
+    await fetch(`http://localhost:5000/api/events/${id}`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            title: newTitle,
+            category: newCategory,
+            location: newLocation,
+            date: newDate,
+            description: newDescription
+        })
+    });
+
+    alert("Event Updated");
+    loadEvents();
+}
+
+// initial load
+loadEvents();
+
+</script>
+
+</body>
+</html>
